@@ -1,0 +1,48 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Backend API access (for task statistics)
+    // Allow read access for backend service
+    match /users/{userId} {
+      // Allow backend to read user data for statistics
+      allow read: if request.auth != null && request.auth.uid == userId
+                   || request.auth != null && request.auth.token.admin == true;
+      
+      // Allow authenticated users to create their own user document
+      allow create: if request.auth != null && request.auth.uid == userId;
+      // Allow authenticated users to write their own user document
+      allow write: if request.auth != null && request.auth.uid == userId;
+      
+      // Users can read and write their own profile subcollection
+      match /profile/{profileId} {
+        allow read, write, create, delete: if request.auth != null && request.auth.uid == userId;
+      }
+      
+      // Users can read and write their own tasks subcollection
+      match /tasks/{taskId} {
+        allow read, write, create, delete: if request.auth != null && request.auth.uid == userId;
+      }
+    }
+    
+    // Users can read and write their own pomodoro sessions
+    match /pomodoro_sessions/{sessionId} {
+      allow read, write: if request.auth != null && 
+        request.auth.uid == resource.data.userId;
+      allow create: if request.auth != null && 
+        request.auth.uid == request.resource.data.userId;
+    }
+    
+    // Users can read and write their own study stats
+    match /study_stats/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+    
+    // Legacy tasks collection (for backward compatibility)
+    match /tasks/{taskId} {
+      allow read, write: if request.auth != null && 
+        request.auth.uid == resource.data.userId;
+      allow create: if request.auth != null && 
+        request.auth.uid == request.resource.data.userId;
+    }
+  }
+} 
